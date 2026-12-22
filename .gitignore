@@ -1,0 +1,13 @@
+# Python / virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.coverage
+htmlcov/
+*.egg-info/
+pytest-of-*/
+
+# Generated merge results outside the curated examples
+/result.xlsx
+*.tmp.xlsx
