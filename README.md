@@ -1,6 +1,6 @@
 # office-automation
 
-**工具7：Excel 多表合并与异常检测（Multi-sheet Merger & Validator）**
+**Excel 多表合并与异常检测（Multi-sheet Merger & Validator）**
 
 多部门 Excel 上报表自动合并与数据质检工具：支持重复行、空值、日期/数值格式异常和跨文件重复检测，输出可直接退回修改的异常报告与统计摘要。
 
