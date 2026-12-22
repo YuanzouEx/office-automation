@@ -4,6 +4,41 @@
 
 多部门 Excel 上报表自动合并与数据质检工具：支持重复行、空值、日期/数值格式异常和跨文件重复检测，输出可直接退回修改的异常报告与统计摘要。
 
+![可视化操作界面：选择输入、输出、可选配置，并查看合并结果](docs/preview-gui.png)
+
+> v1.1 新增 **Windows 可视化版**：不会命令行也能用鼠标选择文件夹、一键合并、看结果摘要并打开 Excel 报告。命令行与可视化版共用同一套经过测试的规则引擎。
+
+## 可视化版（Windows，推荐给非命令行用户）
+
+1. 打开仓库的 [Releases](https://github.com/YuanzouEx/office-automation/releases/latest)，下载 `Tool7ExcelMerge.exe`（Windows 10/11 x64 单文件）。
+2. 双击运行，不需要另装 Python、Excel 或联网。第一次启动会把运行库解压到系统临时目录，可能需要几秒。
+3. 在窗口中按三步操作：
+   - 点击 **选择文件夹…**，选择存放各部门上报表的文件夹；工具只读这一层的 `.xlsx` / `.xls` / `.csv`。
+   - 确认自动建议的 **输出位置**，或点击 **选择保存位置…** 改到其他目录。输出不能在输入文件夹内。
+   - 如要自定义检查规则，点击 **选择配置…** 选一个 JSON；不选则自动找输入目录的 `config.json`，再回退默认规则。
+4. 点击 **开始合并**。处理期间按钮会禁用并显示进度条，窗口不会卡死；请等完成后再关闭。
+5. 成功后窗口直接展示总行数、有效行数、异常行数、发现条数和 R1–R5 计数；点击 **打开结果 Excel** 或 **打开输出文件夹** 查看。错误会在窗口内和提示框中说明，且不会产生半成品或覆盖旧结果。
+
+可视化版与命令行共用全部口径：覆盖已有文件前会询问；取消则不覆盖。窗口、按钮、图标和摘要均为中文。
+
+从源码启动可视化界面（开发或无法运行 EXE 时）：
+
+```powershell
+.\.venv\Scripts\python.exe merge_gui.py
+```
+
+使用 `pythonw.exe` 可不保留后台控制台窗口。界面代码在 `excel_merger/gui.py`，不需要额外界面库（使用 Python 自带的 Tkinter）。
+
+### 重新构建 Windows EXE
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+.\scripts\build_windows.ps1
+```
+
+产物是 `dist\Tool7ExcelMerge.exe`，使用 PyInstaller `--onefile --windowed` 打包，版本资源为 1.1.0。发布的 EXE 当前未做商业代码签名；若组织策略或系统安全功能阻止它运行，请不要降低安全设置，可改用上面的源码启动方式。
+
 ![统计摘要与原生柱形图预览](docs/preview-summary.png)
 
 > 预览由仓库内的**合成样例**经 LibreOffice 渲染，不代表任何真实单位的数据。
@@ -16,7 +51,7 @@
 - 纯 Python 本地运行：不需要安装 Excel、LibreOffice、数据库或联网，不上传数据。
 - 成功写出时先写临时文件再原子替换；阻断错误不会留下半成品，也不会破坏已有结果。
 
-## 快速开始
+## 命令行快速开始
 
 要求 **Python 3.11+**。Windows 10/11 是主要验证环境，代码避免平台专属路径。
 
@@ -44,12 +79,14 @@ python merge.py --input ./reports/ --output result.xlsx
 
 其他输出预览：[合并总表](docs/preview-merged.png) · [异常报告](docs/preview-report.png) · [可直接打开的样例结果](examples/demo-result.xlsx)
 
-运行测试（开发依赖含 `pytest`、生成 `.xls` 样例的 `xlwt`）：
+运行测试（开发依赖含 `pytest`、生成 `.xls` 样例的 `xlwt`；当前共 91 个自动化测试，覆盖规则、配置、格式、输出、CLI/原子性和 GUI 交互）：
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+打包后的 EXE 另通过隐藏的自检模式完成实际验收：在冻结文件内启动 Tk 窗口、后台线程运行真实样例管线、写出三 Sheet 工作簿并输出自检 JSON，而不是只在源码环境测试。
 
 ## 输入与预检
 
@@ -164,26 +201,33 @@ source_file | row_number | rule_id | severity | field_name | original_value | me
 - 这是平面数据表的合并工具，不解析多级/合并表头，也不把多个 Sheet 自动拼在一起。
 - 日期/数值规则**不会猜**：缺年份的中文日期、裸 Excel 序列号、带单位/货币/百分号的金额文本都不会被静默转成数字。
 - 旧 `.xls` 通过 `xlrd` 读取其暴露的缓存结果和基础单元格类型；遇到可疑旧文件，建议先在 Excel 中重算并另存为 `.xlsx` 以启用严格的公式缓存检查。
-- 没有配置界面或数据库；规则与配置键见上，未知键会被拒绝。
+- 可视化界面是任务选择器和结果面板，不是规则编辑器；规则与配置键见上，未知键会被拒绝。没有数据库。
 
 ## 项目结构
 
 ```text
 merge.py                  命令行入口
+merge_gui.py              可视化桌面入口（Windows 单文件 EXE 的入口）
 excel_merger/
   cli.py                 参数、退出码、输出摘要
+  gui.py                 Tkinter 界面、后台线程、结果面板、打开文件
   pipeline.py            路径校验与端到端编排
   config.py              严格配置与逐键覆盖
   reader.py              目录扫描、xlsx/xls/csv 值读取
   values.py              日期/数值/等值/展示口径
   rules.py               R1–R5、配对、排序、统计
   writer.py              三 Sheet、着色、原生图表、原子写入
-tests/                   规则、配置、格式、输出、CLI/原子性测试
+tests/                   规则、配置、格式、输出、CLI/原子性/GUI 测试
 examples/
   reports/               完全合成的多格式部门样例
   generate_samples.py    可重复的样例生成脚本
   demo-result.xlsx       样例输出，可直接打开查看
-docs/                    由样例输出渲染的预览图
+assets/
+  tool7.ico, tool7.png   应用图标
+scripts/
+  build_windows.ps1      可重复的 PyInstaller 构建脚本
+  version_info.txt       Windows 文件版本资源
+docs/                    命令行输出与 GUI 的实际渲染预览
 ```
 
 所有样例数据均为虚构合成；仓库不包含任何真实上报表。新增或修改业务规则前，请先运行测试。

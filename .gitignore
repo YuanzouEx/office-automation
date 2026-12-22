@@ -7,6 +7,9 @@ __pycache__/
 htmlcov/
 *.egg-info/
 pytest-of-*/
+/build/
+/dist/
+/*.spec
 
 # Generated merge results outside the curated examples
 /result.xlsx

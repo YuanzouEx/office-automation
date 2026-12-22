@@ -151,7 +151,7 @@ def test_cli_help_and_version_exit0(capsys):
     help_text = capsys.readouterr().out
     assert "usage:" in help_text and "--config" in help_text
     assert cli.main(["--version"]) == 0
-    assert capsys.readouterr().out.strip() == "office-automation 1.0.0"
+    assert capsys.readouterr().out.strip() == "office-automation 1.1.0"
 
 
 def test_atomic_replace_failure_preserves_old_target_and_cleans_temp(tmp_path, monkeypatch):
